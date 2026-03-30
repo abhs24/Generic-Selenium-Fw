@@ -1,0 +1,285 @@
+package com.orangehrm.pages.web;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import com.suite.commons.reporting.ExtentLogger;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.devtools.DevTools;
+import org.openqa.selenium.devtools.v132.log.Log;
+import org.openqa.selenium.support.FindBy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.rally.utils.RallyContext;
+import com.suite.commons.DBUtils;
+import com.suite.commons.JsonTestDataHolder;
+import com.suite.commons.PropertyHolder;
+import com.suite.commons.SeleniumUtils;
+import com.suite.commons.TestContext;
+import com.suite.commons.applitools.ApplitoolEyesWeb;
+import com.suite.custom.assertions.CustomAssertion;
+import com.test.base.BasePageBrowser;
+
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+
+public class LoginPage extends BasePageBrowser {
+
+	private static final Logger logger = LoggerFactory.getLogger(LoginPage.class);
+
+	@FindBy(xpath = "//input[@name='username']")
+	private WebElement userName;
+
+	@FindBy(xpath = "//input[@name='password']")
+	private WebElement password;
+
+	@FindBy(xpath = "//*[@type='submit']")
+	private WebElement loginButton;
+
+	@FindBy(xpath = "//*[@class ='oxd-sidepanel-body']/ul/li[5]")
+	private WebElement recruitmentTab;
+
+	@FindBy(xpath = "//*[@class ='oxd-sidepanel-body']/ul/li[3]")
+	private WebElement leaveTab;
+
+	@FindBy(className = "oxd-sidepanel")
+	private WebElement sideBar;
+
+	@Given("User execute testcases Id {string} and testSet {string}")
+	public void user_execute_testcases_Id_and_testSet(String testId, String testSetId) {
+		RallyContext.getRallyDataHolder().setTestIdandTestSet(testId, testSetId);
+		RallyContext.getRallyDataHolder().setAttachmentPath("attachmentPath");
+	}
+
+	@Given("user navigate to orange hrm URL")
+	public LoginPage navigateToOrangeHrmApplication() {
+//		String ENVIRONMENT = PropertyHolder.testSuiteConfigurationsProperties.getProperty("ENVIRONMENT");
+		logger.info("Test Data : " + JsonTestDataHolder.jsonTestDataMap.get("TC_38743257.Customer_voiceCenterNumber"));
+		driver.get(PropertyHolder.testSuiteConfigurationsProperties.getProperty("application.url"));
+		driver.manage().window().maximize();
+		try {
+			Thread.sleep(8000);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+		SeleniumUtils.takeAndAttachScreenshotAtPath(System.getProperty("user.dir") + "\\target\\myFolder",
+				"Demo of storing screenshot at custom path");
+		setRunTimeTestData("BrowserTitle", driver.getTitle());
+		CustomAssertion.AssertEquals(getRunTimeTestData("BrowserTitle"), driver.getTitle(), "Expected title not found");
+		return this;
+	}
+
+	@When("user enters user name as {string} and password as {string} and click on login button")
+	public void loginForSuccess(String userName, String password) {
+		logger.info("********** In verify welcome message method");
+		this.userName.clear();
+		SeleniumUtils.getWebElementScreenshot(this.userName, System.getProperty("user.dir") + "\\target\\myFolder",
+				"Demo of get WebElement Screenshot");
+		this.userName.sendKeys("Admin");
+		this.password.sendKeys("admin123");
+		SeleniumUtils.takeAndAttachScreenshot("Screenshot for filled Data");
+		this.loginButton.click();
+		try {
+			Thread.sleep(5000);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+		SeleniumUtils.getFullPageScreenshot(driver, "Demo of get Full Page Screenshot");
+		SeleniumUtils.getWebElementScreenshot(this.sideBar, System.getProperty("user.dir") + "\\target\\myFolder",
+				"Demo of get WebElement Screenshot");
+	}
+
+	@Given("User execute testcases Id {string} and module {string}")
+	public void user_execute_testcases_Id_and_module(String testId, String ModuleName) {
+		TestContext.getQTestDataHolder().setTestIdAndModuleName(testId, ModuleName);
+		logger.info("Test Id is : " + testId);
+		TestContext.getQTestDataHolder().setAttachmentPath("test-output/131037.htm");
+	}
+
+	@When("user clicks on Recruitment link")
+	public void user_clicks_on_Recruitment_link() {
+		logger.info("********** Clicking on Recruitment tab");
+		this.recruitmentTab.click();
+	}
+
+	@When("user clicks on Leave link")
+	public void user_clicks_on_Leave_link() {
+		logger.info("********** Clicking on Leave tab");
+		this.leaveTab.click();
+	}
+
+	@Then("user verifies applitools test for {string} page")
+	public void verifyApplitoolsEyesTest(String pageName) {
+		if (ApplitoolEyesWeb.enabled) {
+			logger.info("********** Applitools Test started for Page " + pageName);
+			eye.checkWindow(pageName);
+			logger.info("********** Applitools Test Completed for Page " + pageName);
+		}
+
+	}
+
+	@Then("I store the output of query in ListOfMaps")
+	public void i_store_the_output_of_query_in_ListOfMaps() {
+		String query = "select * from world.city where CountryCode = 'AFG' ";
+		List<Map<String, Object>> listOfMapQueryResult = new ArrayList<Map<String, Object>>();
+		Connection con;
+
+		try {
+			con = DBUtils.getPoolConnection();
+			listOfMapQueryResult = DBUtils.executeQueryAndReturnResultInListOfMaps(con, query);
+			System.out.println("*************************PASS***************************");
+
+			for (Map<String, Object> map : listOfMapQueryResult)
+				for (Map.Entry<String, Object> entry : map.entrySet())
+					System.out.println("Data Key :-- " + entry.getKey() + ", Data Value :-- " + entry.getValue());
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+
+	}
+
+	@Then("I store the output of query in Json")
+	public void i_store_the_output_of_query_in_Json() {
+		String query = "select * from world.city where CountryCode = 'AFG' ";
+		String jsonObject = "";
+		Connection con;
+
+		try {
+			con = DBUtils.getPoolConnection();
+			jsonObject = DBUtils.executeQueryAndReturnResultInJson(con, query);
+			System.out.println("*************************PASS***************************");
+
+			System.out.println("Json Object :-- " + jsonObject);
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+
+	}
+
+	@Given("User wants console logs from web application")
+	public void user_wants_console_logs_from_web_application() {
+		DevTools devTools = ((ChromeDriver) driver).getDevTools();
+		devTools.createSession();
+		devTools.send(Log.enable());
+		System.out.println("*************************Console logs for the web page***************************");
+		devTools.addListener(Log.entryAdded(), logEntry -> {
+
+			System.out.println("Log Text : " + logEntry.getText());
+			System.out.println("Log Level : " + logEntry.getLevel());
+			System.out.println("Log Source : " + logEntry.getSource());
+		});
+	}
+
+	@When("user enters sensitive information as creditCardNumber {string}")
+	public void loginHideSensitiveInformation(String creditCardNumber) throws InterruptedException {
+		Thread.sleep(4000);
+		WebElement usernameElement = driver.findElement(By.xpath("//input[@name='username']"));
+
+		usernameElement.sendKeys(creditCardNumber);
+		String creditCardNo = (String) ((JavascriptExecutor) driver).executeScript("return arguments[0].value;", usernameElement);
+
+		/****************************************
+		 * For sensitive information like password, expiry date, CVV number, Credit card number, you can log like below.
+		 * Add the keywords Expiry:, password:, CVV: in logger.info() to identify and mask the values.
+		 /****************************************/
+
+		//If you want to add the logs in ExtentReport you can use the ExtentLogger like below we have used.
+
+		logger.info("The Credit card number is " + creditCardNo);
+		ExtentLogger.info("The Credit card number is" + creditCardNo);
+	}
+
+	@When("user enters sensitive information as Expiry {string} and CVV {string} and click on login button")
+	public void loginForExpiryCVV(String ExpiryDate, String CVV) {
+		logger.info("********** In verify welcome message method");
+		this.userName.clear();
+		if (null == PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				|| PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				.equalsIgnoreCase("no")) {
+			SeleniumUtils.getWebElementScreenshot(this.userName, System.getProperty("user.dir") + "\\target\\myFolder", "Demo of get WebElement Screenshot");
+		}
+		this.userName.sendKeys(ExpiryDate);
+		this.password.sendKeys(CVV);
+		/****************************************
+		 * For sensitive information like password, expiry date, CVV number, Credit card number, you can log like below.
+		 * Add the keywords Expiry:, password:, CVV: in logger.info() to identify and mask the values.
+		 /****************************************/
+		logger.info("Date of Expiry" + ExpiryDate );
+		ExtentLogger.info("Date of Expiry " + ExpiryDate);
+		logger.info("Card CVV" + CVV);
+
+		if (null == PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				|| PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				.equalsIgnoreCase("no")) {
+			SeleniumUtils.takeAndAttachScreenshot("Screenshot for filled Data");
+		}
+		this.loginButton.click();
+		try {
+			Thread.sleep(5000);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+
+	@When("user enters sensitive information email as {string} and password {string} and click on login button")
+	public void loginForEmail(String userName, String password) {
+		this.userName.clear();
+		if (null == PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				|| PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				.equalsIgnoreCase("no")) {
+			SeleniumUtils.getWebElementScreenshot(this.userName, System.getProperty("user.dir") + "\\target\\myFolder", "Demo of get WebElement Screenshot");
+		}
+		this.userName.sendKeys(userName);
+		this.password.sendKeys(password);
+		/****************************************
+		 * For sensitive information like password, expiry date, CVV number, Credit card number, you can log like below.
+		 * Add the keywords Expiry, password, CVV in logger.info() to identify and mask the values.
+		 /****************************************/
+		logger.info("User Email:" + userName);
+		logger.info("User password " + password);
+		if (null == PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				|| PropertyHolder.testSuiteConfigurationsProperties.getProperty("enable.allure.reporting")
+				.equalsIgnoreCase("no")) {
+			SeleniumUtils.takeAndAttachScreenshot("Screenshot for filled Data");
+		}
+		this.loginButton.click();
+		try {
+			Thread.sleep(5000);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	@Given("user navigate to MOSS AP application")
+	public LoginPage user_navigate_to_moss_ap_application() throws InterruptedException {
+//		String ENVIRONMENT = PropertyHolder.testSuiteConfigurationsProperties.getProperty("ENVIRONMENT");
+		logger.info("Test Data : " + JsonTestDataHolder.jsonTestDataMap.get("TC_38743257.Customer_voiceCenterNumber"));
+		driver.get(PropertyHolder.testSuiteConfigurationsProperties.getProperty("MOSS_application.url"));
+		
+		driver.manage().window().maximize();
+		Thread.sleep(4000);
+		try {
+			Thread.sleep(8000);
+		} catch (InterruptedException e) {
+			e.printStackTrace();
+		}
+		SeleniumUtils.takeAndAttachScreenshotAtPath(System.getProperty("user.dir") + "\\target\\myFolder",
+				"Demo of storing screenshot at custom path");
+		setRunTimeTestData("BrowserTitle", driver.getTitle());
+		CustomAssertion.AssertEquals(getRunTimeTestData("BrowserTitle"), driver.getTitle(), "Expected title not found");
+		return this;
+	}
+	
+	
+
+}
